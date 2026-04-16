@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import random
@@ -26,7 +27,7 @@ async def _stop_game(context, chat_id):
         return
     game = games[chat_id]
     if game["mode"] != "lobby":
-        for i in range(PLAYERS):
+        async def _notify_player(i):
             if game["hand_message_id"][i]:
                 try:
                     await context.bot.edit_message_text(
@@ -37,6 +38,9 @@ async def _stop_game(context, chat_id):
                     )
                 except Exception:
                     pass
+
+        await asyncio.gather(*[_notify_player(i) for i in range(PLAYERS)])
+
     try:
         await context.bot.edit_message_text(
             chat_id=chat_id,
