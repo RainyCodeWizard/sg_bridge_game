@@ -4,7 +4,7 @@ import { NUM_PLAYERS, MAX_BID, CARD_SUITS, BID_SUITS } from './types';
 import { generateHands, getBidFromNum, getNumFromBid, getValidSuits, compareCards, getNumFromValue } from './bridge';
 import type { ClientMessage, ServerMessage } from './protocol';
 import { recordGameResult, getWinnerSeats } from './stats';
-import { getUser, recordGroupResult } from './db';
+import { getUser, recordGroupResult, upsertLiveGame, deleteLiveGame } from './db';
 import { sendMessage, isChatMember } from './telegram';
 import { recordGameStats, recordEloUpdate, type EloResult } from './stats-db';
 import { insertGameHands, updateGameFinalHands, insertGameTricks, insertGameMetadata } from './game-logging';
@@ -342,6 +342,7 @@ export class GameRoom extends DurableObject {
         await this.saveState(state);
         schedule(now + 5 * 60 * 1000);
       } else {
+        await deleteLiveGame((this.env as Env).DB, state.roomCode).catch(() => {});
         await this.ctx.storage.deleteAll();
         return;
       }
@@ -400,8 +401,26 @@ export class GameRoom extends DurableObject {
     return (await this.ctx.storage.get<GameState>('state')) ?? null;
   }
 
+  private async updateLiveGame(state: GameState): Promise<void> {
+    if (state.phase === 'gameover') {
+      await deleteLiveGame((this.env as Env).DB, state.roomCode).catch(() => {});
+    } else {
+      const activePlayers = state.players.filter(p => !p.isBot);
+      const names = state.players.map(p => p.name);
+      await upsertLiveGame(
+        (this.env as Env).DB,
+        state.roomCode,
+        state.phase,
+        state.players.length,
+        names,
+        state.groupName
+      ).catch(() => {});
+    }
+  }
+
   private async saveState(state: GameState): Promise<void> {
     await this.ctx.storage.put('state', state);
+    this.ctx.waitUntil(this.updateLiveGame(state));
   }
 
   /** Returns true if game_records already has rows for this gameId (idempotency guard). */

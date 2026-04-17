@@ -4,6 +4,7 @@ import { upsertUser, getUser, updateDisplayName, getLeaderboard, upsertGroup, ge
 import { sendMessage, parseUpdate } from './telegram';
 import { getPlayerStats, getPairStats } from './stats-db';
 import { placeBet, getUserBet, getBettingLeaderboard } from './betting-db';
+import { getLiveGames } from './db';
 
 export { GameRoom } from './game-room';
 
@@ -269,6 +270,11 @@ export default {
         groupName: r.group_name,
       }));
       return Response.json(groups);
+    }
+
+    if (url.pathname === '/api/live-games' && request.method === 'GET') {
+      const data = await getLiveGames(env.DB);
+      return Response.json(data);
     }
 
     // --- Betting endpoints ---
