@@ -232,3 +232,74 @@ export async function getGroupLeaderboard(
     },
   };
 }
+
+
+export interface LiveGameEntry {
+  roomCode: string;
+  phase: string;
+  playerCount: number;
+  playerNames: string[];
+  groupName: string | null;
+  updatedAt: number;
+}
+
+export async function upsertLiveGame(
+  db: D1Database,
+  roomCode: string,
+  phase: string,
+  playerCount: number,
+  playerNames: string[],
+  groupName: string | null,
+): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .prepare(
+      `INSERT INTO live_games (room_code, phase, player_count, player_names, group_name, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(room_code) DO UPDATE SET
+         phase = excluded.phase,
+         player_count = excluded.player_count,
+         player_names = excluded.player_names,
+         group_name = excluded.group_name,
+         updated_at = excluded.updated_at`
+    )
+    .bind(roomCode, phase, playerCount, JSON.stringify(playerNames), groupName, now)
+    .run();
+}
+
+export async function deleteLiveGame(
+  db: D1Database,
+  roomCode: string
+): Promise<void> {
+  await db
+    .prepare('DELETE FROM live_games WHERE room_code = ?')
+    .bind(roomCode)
+    .run();
+}
+
+export async function getLiveGames(db: D1Database): Promise<LiveGameEntry[]> {
+  // Clear out games that haven't been updated in 12 hours (as a safety cleanup)
+  const twelveHoursAgo = Math.floor(Date.now() / 1000) - 12 * 60 * 60;
+  await db.prepare('DELETE FROM live_games WHERE updated_at < ?').bind(twelveHoursAgo).run();
+
+  const rows = await db
+    .prepare('SELECT room_code, phase, player_count, player_names, group_name, updated_at FROM live_games ORDER BY updated_at DESC LIMIT 50')
+    .all<{ room_code: string; phase: string; player_count: number; player_names: string; group_name: string | null; updated_at: number }>();
+
+  return (rows.results ?? []).map((r) => {
+    let parsedNames: string[] = [];
+    try {
+      parsedNames = JSON.parse(r.player_names);
+    } catch {
+      parsedNames = [];
+    }
+    return {
+      roomCode: r.room_code,
+      phase: r.phase,
+      playerCount: r.player_count,
+      playerNames: parsedNames,
+      groupName: r.group_name,
+      updatedAt: r.updated_at,
+    };
+  });
+}

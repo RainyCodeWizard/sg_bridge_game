@@ -1866,3 +1866,101 @@ body.has-spectators .screen {
 body.has-betting-widget { padding-bottom: 60px; }
 .betting-tab-desc { font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; }
 .betting-empty { text-align: center; padding: 24px 0; }
+
+/* Live Games Section */
+.live-games-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.live-games-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--success);
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.live-game-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  font-size: 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.live-game-row:last-child {
+  border-bottom: none;
+}
+
+.live-game-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  text-align: left;
+}
+
+.live-game-room {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.live-game-details {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.live-game-players {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+
+.btn-join-live {
+  background: rgba(46, 213, 115, 0.1);
+  color: var(--success);
+  border: 1px solid rgba(46, 213, 115, 0.3);
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-join-live:hover {
+  background: rgba(46, 213, 115, 0.2);
+  transform: translateY(-1px);
+}
+.btn-watch-live {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-watch-live:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+}
+
+.live-games-empty {
+  text-align: center;
+  color: var(--text-dimmer);
+  font-size: 0.85rem;
+  padding: 0.5rem 0;
+}

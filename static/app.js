@@ -68,6 +68,67 @@ let pingCooldowns = {}; // { seat: timestamp }
 const $ = (id) => document.getElementById(id);
 const screens = document.querySelectorAll('.screen');
 
+// --- Live Games ---
+
+let liveGamesInterval = null;
+
+async function loadLiveGames() {
+  try {
+    const res = await fetch('/api/live-games');
+    if (!res.ok) return;
+    renderLiveGames(await res.json());
+  } catch { /* non-critical — silent fail */ }
+}
+
+function renderLiveGames(games) {
+  const section = $('live-games-section');
+  if (!section) return;
+  if (!games || games.length === 0) {
+    section.innerHTML = '';
+    return;
+  }
+
+  let rows = games.map((g) => {
+    const playersStr = g.playerNames.join(', ');
+    const isFull = g.playerCount >= 4;
+    const canJoin = !isFull && g.phase === 'lobby';
+
+    let btnHtml = '';
+    if (canJoin) {
+      btnHtml = `<button class="btn-join-live" onclick="joinLiveGame('${g.roomCode}', 'player')">Join</button>`;
+    } else {
+      btnHtml = `<button class="btn-watch-live" onclick="joinLiveGame('${g.roomCode}', 'spectator')">Watch</button>`;
+    }
+
+    const groupBadge = g.groupName ? `<span style="color:#a3e635"> [${esc(g.groupName)}]</span>` : '';
+
+    return `<div class="live-game-row">
+      <div class="live-game-info">
+        <span class="live-game-room">${esc(g.roomCode)}${groupBadge}</span>
+        <span class="live-game-details">${g.phase} · ${g.playerCount}/4</span>
+        <span class="live-game-players">${esc(playersStr)}</span>
+      </div>
+      <div>
+        ${btnHtml}
+      </div>
+    </div>`;
+  }).join('');
+
+  section.innerHTML = `
+    <div class="live-games-card">
+      <div class="live-games-header">📡 Live Games</div>
+      ${rows}
+    </div>
+  `;
+}
+
+function joinLiveGame(code, role) {
+  $('input-room').value = code;
+  joinAs = role;
+  sessionStorage.setItem('joinRole', role);
+  $('btn-join').click();
+}
+
 // --- Leaderboard ---
 
 async function loadLeaderboard() {
@@ -2201,6 +2262,13 @@ document.getElementById('login-section').classList.remove('hidden');
 
 initAuth();
 loadLeaderboard();
+loadLiveGames();
+
+setInterval(() => {
+  if ($('screen-home') && $('screen-home').classList.contains('active')) {
+    loadLiveGames();
+  }
+}, 10000);
 
 $('btn-create').addEventListener('click', async () => {
   playerName = $('input-name').value.trim();
