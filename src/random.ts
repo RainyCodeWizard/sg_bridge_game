@@ -15,9 +15,9 @@ export function secureRandom(): number {
  */
 export function secureRandomInt(min: number, max: number): number {
   const range = max - min + 1;
-  // Calculate the maximum value that provides a fair distribution
-  // 0xffffffff is the max value of a 32-bit unsigned integer (2^32 - 1)
-  const maxValid = 0xffffffff - (0xffffffff % range);
+  // Calculate the maximum value limit that provides a fair distribution
+  // 4294967296 is the number of possible values for a 32-bit unsigned integer (2^32)
+  const limit = 4294967296 - (4294967296 % range);
 
   const arr = new Uint32Array(1);
   let val: number;
@@ -25,7 +25,7 @@ export function secureRandomInt(min: number, max: number): number {
   do {
     crypto.getRandomValues(arr);
     val = arr[0];
-  } while (val >= maxValid); // Reject values that would cause modulo bias
+  } while (val >= limit); // Reject values that would cause modulo bias
 
   return min + (val % range);
 }
