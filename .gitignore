@@ -8,4 +8,4 @@
 node_modules/
 .wrangler/
 .dev.vars
-.superpowers/
+.superpowers/__pycache__/
