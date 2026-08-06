@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import random
@@ -158,14 +159,20 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             game["mode"] = "bid"
             keyboard = keyboards.bid_keyboard()
 
+            send_tasks = []
             for i in range(PLAYERS):
-                hand_message = await context.bot.send_message(
-                    chat_id=game["players_chat_id"][i],
-                    parse_mode="Markdown",
-                    text="🃏 *Your hand* 🃏\n(for _" + game["chat_title"] + "_)\n\n"
-                         + str(game["sets"][i]) + " set(s) 👑 won\n\n"
-                         + bridge.generate_hand_string(game["hands"][i])
+                send_tasks.append(
+                    context.bot.send_message(
+                        chat_id=game["players_chat_id"][i],
+                        parse_mode="Markdown",
+                        text="🃏 *Your hand* 🃏\n(for _" + game["chat_title"] + "_)\n\n"
+                             + str(game["sets"][i]) + " set(s) 👑 won\n\n"
+                             + bridge.generate_hand_string(game["hands"][i])
+                    )
                 )
+
+            hand_messages = await asyncio.gather(*send_tasks)
+            for i, hand_message in enumerate(hand_messages):
                 game["hand_message_id"][i] = hand_message.message_id
 
             await context.bot.send_message(
